@@ -1,0 +1,90 @@
+Global
+Ambient 0.123
+Exposure 1
+Gamma 2.2
+Bloom 0
+BloomThreshold 0.1
+BloomIntensity 0.65
+BloomBlur 38
+FXAA 1
+Object
+Name Sphere 1 (Textured)
+Type 0
+Pos -1.7 0 0
+Rot 0 0 0
+Scale 1 1 1
+MatType 0
+Albedo 1 1 1
+Metallic 0.769
+Roughness 0.396
+AO 1
+AlbedoPath E:\vsqt\renderer\Resource\Texture\PBR\albedo.png
+NormalPath Resource\Texture\PBR\normal.png
+MetallicPath E:\vsqt\renderer\Resource\Texture\PBR\metallic.png
+AOPath E:\vsqt\renderer\Resource\Texture\PBR\ao.png
+EndObject
+Object
+Name Sphere 2 (Plastic Red)
+Type 0
+Pos -0.2 1 0.4
+Rot 0 0 0
+Scale 1 1 1
+MatType 0
+Albedo 1 0 0
+Metallic 0.881
+Roughness 0.619
+AO 1
+EndObject
+Object
+Name Sphere 3 (Rough Gold)
+Type 0
+Pos 2 1.6 0.4
+Rot 0 0 0
+Scale 1 1 1
+MatType 0
+Albedo 0.466192 0.466192 0.466192
+Metallic 0.358
+Roughness 0.284
+AO 1
+AlbedoPath E:\vsqt\renderer\Resource\Texture\PBR\thin-moist-brickwork_albedo.png
+NormalPath E:\vsqt\renderer\Resource\Texture\PBR\thin-moist-brickwork_normal-ogl.png
+EndObject
+Object
+Name Floor
+Type 1
+Pos 0 -1 0
+Rot 0 0 0
+Scale 10 0.1 10
+MatType 1
+Diffuse 0.5 0.5 0.5
+Shininess 32
+EndObject
+Object
+Name Sun (Directional)
+Type 4
+Pos 0 0 0
+Rot 0 0 0
+Scale 1 1 1
+MatType 0
+LightColor 2 2 2
+Intensity 1
+Direction -0.2 -1 -0.3
+Albedo 0.5 0 0
+Metallic 0.5
+Roughness 0.5
+AO 1
+EndObject
+Object
+Name Point Light 5
+Type 3
+Pos -2.2 2.7 0
+Rot 0 0 0
+Scale 0.2 0.2 0.2
+MatType 0
+LightColor 50 50 50
+Intensity 0.1
+Albedo 0.5 0 0
+Metallic 0.5
+Roughness 0.5
+AO 1
+EndObject
