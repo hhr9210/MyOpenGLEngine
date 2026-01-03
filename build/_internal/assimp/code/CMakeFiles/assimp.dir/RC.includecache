@@ -1,0 +1,18 @@
+#IncludeRegexLine: ^[ 	]*[#%][ 	]*(include|import)[ 	]*[<"]([^">]+)([">])
+
+#IncludeRegexScan: ^.*$
+
+#IncludeRegexComplain: ^$
+
+#IncludeRegexTransform: 
+
+E:/AllMyProgram/cpp/OpenGLRenderer/lib/assimp/code/res/assimp.rc
+revision.h
+E:/AllMyProgram/cpp/OpenGLRenderer/lib/assimp/code/res/revision.h
+winresrc.h
+E:/AllMyProgram/cpp/OpenGLRenderer/lib/assimp/code/res/winresrc.h
+winres.h
+E:/AllMyProgram/cpp/OpenGLRenderer/lib/assimp/code/res/winres.h
+
+_internal/assimp/revision.h
+

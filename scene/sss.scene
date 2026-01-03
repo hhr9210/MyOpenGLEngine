@@ -1,0 +1,24 @@
+Global
+Ambient 0.082
+Exposure 1
+Gamma 2.2
+Bloom 1
+BloomThreshold 0.1
+BloomIntensity 0.05
+BloomBlur 3
+FXAA 1
+Object
+Name Sun (Directional)
+Type 4
+Pos 0 0 0
+Rot 0 0 0
+Scale 1 1 1
+MatType 0
+LightColor 2 2 2
+Intensity 1
+Direction -0.2 -1 -0.3
+Albedo 0.5 0 0
+Metallic 0.5
+Roughness 0.5
+AO 1
+EndObject

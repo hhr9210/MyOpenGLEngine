@@ -1,0 +1,107 @@
+Global
+Ambient 0.082
+Exposure 1
+Gamma 2.2
+Bloom 1
+BloomThreshold 0.1
+BloomIntensity 0.05
+BloomBlur 3
+AAMode 2
+MSAASamples 4
+VolFogEnabled 1
+VolFogColor 0.6 0.7 0.8
+VolFogDensity 0.15
+VolFogIntensity 1
+VolFogStartDist 0
+VolFogMaxDist 50
+VolFogHeight 0
+VolFogHeightFalloff 0.15
+VolFogSteps 24
+VolFogNoiseScale 0.18
+VolFogNoiseStrength 1.1
+VolFogNoiseSpeed 0.25
+VolFogWindDir 1 0 0.2
+SSREnabled 1
+SSRIntensity 1
+SSRMaxSteps 256
+SSRStepSize 0.01
+SSRMaxDist 100
+SSRThickness 0.5
+SSRRayBias 0.1
+SSRFresnelPower 3
+SSREdgeFade 0.15
+SSAOEnabled 1
+SSAOKernel 64
+SSAORadius 1.107
+SSAOBias 0.5
+SSAOPower 1.795
+SSGIEnabled 1
+SSGIKernel 64
+SSGIRadius 0.5
+SSGIBias 0.025
+SSGIAmount 1
+ShadowMode 0
+PCSSSamples 16
+PCSSSearchRadius 12
+PCSSLightSize 24
+Object
+Name Sphere 1 (Textured)
+Type 0
+Pos -2.16554 1.15797 0
+Rot 0 0 0
+Scale 1 1 1
+MatType 0
+Albedo 1 1 1
+Metallic 0.9
+Roughness 0.1
+AO 1
+EndObject
+Object
+Name Sphere 2 (Plastic Red)
+Type 0
+Pos 0 1 0
+Rot 0 0 0
+Scale 1 1 1
+MatType 0
+Albedo 1 0 0
+Metallic 1
+Roughness 1
+AO 1
+EndObject
+Object
+Name Sphere 3 (Rough Gold)
+Type 0
+Pos 3.16564 1 0
+Rot 0 0 0
+Scale 1 1 1
+MatType 0
+Albedo 1 1 1
+Metallic 1
+Roughness 0.8
+AO 1
+EndObject
+Object
+Name Floor
+Type 1
+Pos 0 -1 0
+Rot 0 0 0
+Scale 10 0.1 10
+MatType 1
+Diffuse 0.5 0.5 0.5
+Shininess 32
+EndObject
+Object
+Name Sun (Directional)
+Type 4
+Pos 0 0 0
+Rot 0 0 0
+Scale 1 1 1
+MatType 0
+LightColor 2 2 2
+Intensity 1
+Direction -0.2 -1 -0.3
+Albedo 0.5 0 0
+Metallic 0.5
+Roughness 0.5
+AO 1
+EndObject

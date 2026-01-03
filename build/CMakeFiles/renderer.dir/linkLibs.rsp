@@ -1,0 +1,1 @@
+  -L"E:/AllMyProgram/cpp/OpenGLRenderer/lib/lib-mingw-w64"  -lglfw3 -lgdi32 -lopengl32 libimgui.a _internal/assimp/lib/libassimp.dll.a _internal/assimp/contrib/zlib/libzlibstatic.a -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 

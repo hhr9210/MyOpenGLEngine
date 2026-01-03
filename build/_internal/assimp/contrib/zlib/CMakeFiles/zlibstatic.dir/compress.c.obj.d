@@ -1,0 +1,29 @@
+_internal/assimp/contrib/zlib/CMakeFiles/zlibstatic.dir/compress.c.obj: \
+ E:\AllMyProgram\cpp\OpenGLRenderer\lib\assimp\contrib\zlib\compress.c \
+ E:\AllMyProgram\cpp\OpenGLRenderer\lib\assimp\contrib\zlib\zlib.h \
+ E:/AllMyProgram/cpp/OpenGLRenderer/build/_internal/assimp/contrib/zlib/zconf.h \
+ D:/Apps/qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/stddef.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/stddef.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/crtdefs.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/corecrt.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/_mingw.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/_mingw_mac.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/_mingw_secapi.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/vadefs.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/sdks/_mingw_ddk.h \
+ D:/Apps/qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/limits.h \
+ D:/Apps/qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/syslimits.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/limits.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/sys/types.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/_mingw_off_t.h \
+ D:/Apps/qt/Tools/mingw1310_64/lib/gcc/x86_64-w64-mingw32/13.1.0/include/stdarg.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/stdarg.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/_mingw_stdarg.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/unistd.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/io.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/string.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/sec_api/string_s.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/process.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/corecrt_startup.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/getopt.h \
+ D:/Apps/qt/Tools/mingw1310_64/x86_64-w64-mingw32/include/pthread_unistd.h
