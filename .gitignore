@@ -1,0 +1,18 @@
+# Build output
+build/
+out/
+cmake-build-*/
+
+# Local logs / crash dumps
+debug.log
+*.log
+*.dmp
+
+# assimp test assets (100+ MB of sample models, not needed to build)
+third_party/assimp/test/
+
+# IDE / OS noise
+.vs/
+*.user
+Thumbs.db
+.DS_Store

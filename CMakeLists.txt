@@ -3,66 +3,98 @@ project(renderer)
 
 set(CMAKE_CXX_STANDARD 17)
 
-# 1. 头文件搜索路径
 include_directories(include)
 
-# ImGui FetchContent
-include(FetchContent)
-FetchContent_Declare(
-        imgui
-        GIT_REPOSITORY https://github.com/ocornut/imgui.git
-        GIT_TAG        docking
-)
-FetchContent_MakeAvailable(imgui)
+# ---- Local third-party paths ----
+set(IMGUI_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/imgui)
+set(ASSIMP_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/assimp)
 
-# Create ImGui library
+if(NOT EXISTS "${IMGUI_DIR}/imgui.cpp")
+    message(FATAL_ERROR
+        "ImGui not found at ${IMGUI_DIR}\n"
+        "Put imgui source (docking branch) into third_party/imgui")
+endif()
+
+if(NOT EXISTS "${ASSIMP_DIR}/CMakeLists.txt")
+    message(FATAL_ERROR
+        "Assimp not found at ${ASSIMP_DIR}\n"
+        "Put assimp source (e.g. v5.2.5) into third_party/assimp")
+endif()
+
 add_library(imgui STATIC
-        ${imgui_SOURCE_DIR}/imgui.cpp
-        ${imgui_SOURCE_DIR}/imgui_draw.cpp
-        ${imgui_SOURCE_DIR}/imgui_tables.cpp
-        ${imgui_SOURCE_DIR}/imgui_widgets.cpp
-        ${imgui_SOURCE_DIR}/imgui_demo.cpp
-        ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
-        ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
+        ${IMGUI_DIR}/imgui.cpp
+        ${IMGUI_DIR}/imgui_draw.cpp
+        ${IMGUI_DIR}/imgui_tables.cpp
+        ${IMGUI_DIR}/imgui_widgets.cpp
+        ${IMGUI_DIR}/imgui_demo.cpp
+        ${IMGUI_DIR}/backends/imgui_impl_glfw.cpp
+        ${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp
 )
-target_include_directories(imgui PUBLIC ${imgui_SOURCE_DIR} ${imgui_SOURCE_DIR}/backends include)
+target_include_directories(imgui PUBLIC ${IMGUI_DIR} ${IMGUI_DIR}/backends include)
 target_compile_definitions(imgui PUBLIC IMGUI_IMPL_OPENGL_LOADER_GLAD)
 
-# Assimp FetchContent
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(ASSIMP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(ASSIMP_BUILD_ASSIMP_TOOLS OFF CACHE BOOL "" FORCE)
 set(ASSIMP_INSTALL_PDB OFF CACHE BOOL "" FORCE)
 set(ASSIMP_WARNINGS_AS_ERRORS OFF CACHE BOOL "" FORCE)
+set(ASSIMP_INJECT_DEBUG_POSTFIX OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_MMD_IMPORTER OFF CACHE BOOL "" FORCE)
+add_subdirectory(${ASSIMP_DIR} ${CMAKE_BINARY_DIR}/assimp EXCLUDE_FROM_ALL)
 
-FetchContent_Declare(
-        assimp
-        GIT_REPOSITORY https://github.com/assimp/assimp.git
-        GIT_TAG        v5.2.5
-)
-FetchContent_MakeAvailable(assimp)
-
-# 2. 库文件搜索路径
 link_directories(lib/lib-mingw-w64)
 
-# 3. 生成可执行文件
-add_executable(renderer main.cpp glad.c)
+# ---- Engine library (no ImGui / platform dialogs) ----
+set(ENGINE_LIB_SOURCES
+        glad.c
+        src/Log.cpp
+        src/Command.cpp
+        src/SceneCommands.cpp
+        src/AssetManager.cpp
+        src/Model.cpp
+        src/TextureCache.cpp
+        src/ResourceManager.cpp
+        src/Scene.cpp
+        src/MaterialBinder.cpp
+        src/IBLBaker.cpp
+        src/HotReload.cpp
+        src/UniformBuffers.cpp
+        src/Renderer.cpp
+        src/passes/ShadowPass.cpp
+        src/passes/ForwardPass.cpp
+        src/passes/SkyboxPass.cpp
+        src/passes/GridPass.cpp
+        src/passes/OutlinePass.cpp
+        src/passes/SSAOPass.cpp
+        src/passes/SSRPass.cpp
+        src/passes/TransparentPass.cpp
+        src/passes/BloomPass.cpp
+        src/passes/TonemapPass.cpp
+        src/passes/FXAAPass.cpp
+        src/passes/TAAPass.cpp
+        src/passes/DebugViewPass.cpp
+)
 
+add_library(engine STATIC ${ENGINE_LIB_SOURCES})
+target_include_directories(engine PUBLIC include)
+target_link_libraries(engine PUBLIC glfw3 gdi32 opengl32 assimp)
 
-set(GLFW_DIR "include/glfw3.h")
+# ---- Application (editor shell) ----
+add_executable(renderer
+        main.cpp
+        src/EditorUI.cpp
+        src/EditorGizmo.cpp
+        src/PlatformDialog.cpp
+)
+target_link_libraries(renderer PRIVATE engine imgui comdlg32)
 
-
-# 4. 链接库文件
-target_link_libraries(renderer glfw3 gdi32 opengl32 imgui assimp)
-
-# 5. 【关键】自动将 shaders 文件夹内容拷贝到编译运行目录
-# 这样你在代码里直接用 "shaders/blinn_phong_vs.glsl" 就能找到了
 file(COPY
         ${CMAKE_CURRENT_SOURCE_DIR}/shaders
-        DESTINATION ${CMAKE_CURRENT_BINARY_DIR}
+        DESTINATION ${CMAKE_BINARY_DIR}
 )
 
-# 6. Copy Resource folder
 file(COPY
         ${CMAKE_CURRENT_SOURCE_DIR}/Resource
-        DESTINATION ${CMAKE_CURRENT_BINARY_DIR}
+        DESTINATION ${CMAKE_BINARY_DIR}
 )
+

@@ -18,10 +18,10 @@ Albedo 1 1 1
 Metallic 0.769
 Roughness 0.396
 AO 1
-AlbedoPath E:\vsqt\renderer\Resource\Texture\PBR\albedo.png
-NormalPath Resource\Texture\PBR\normal.png
-MetallicPath E:\vsqt\renderer\Resource\Texture\PBR\metallic.png
-AOPath E:\vsqt\renderer\Resource\Texture\PBR\ao.png
+AlbedoPath Resource/Texture/PBR/albedo.png
+NormalPath Resource/Texture/PBR/normal.png
+MetallicPath Resource/Texture/PBR/metallic.png
+AOPath Resource/Texture/PBR/ao.png
 EndObject
 Object
 Name Sphere 2 (Plastic Red)
@@ -46,8 +46,8 @@ Albedo 0.466192 0.466192 0.466192
 Metallic 0.358
 Roughness 0.284
 AO 1
-AlbedoPath E:\vsqt\renderer\Resource\Texture\PBR\thin-moist-brickwork_albedo.png
-NormalPath E:\vsqt\renderer\Resource\Texture\PBR\thin-moist-brickwork_normal-ogl.png
+AlbedoPath Resource/Texture/PBR/thin-moist-brickwork_albedo.png
+NormalPath Resource/Texture/PBR/thin-moist-brickwork_normal-ogl.png
 EndObject
 Object
 Name Floor

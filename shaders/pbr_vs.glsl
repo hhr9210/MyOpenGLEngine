@@ -6,19 +6,17 @@ layout (location = 2) in vec2 aTexCoords;
 out vec2 TexCoords;
 out vec3 WorldPos;
 out vec3 Normal;
-out vec4 FragPosLightSpace;
+out vec3 ViewNormal;
 
-uniform mat4 projection;
-uniform mat4 view;
+#include "ubo_blocks.glsl"
 uniform mat4 model;
-uniform mat4 lightSpaceMatrix;
 
 void main()
 {
     TexCoords = aTexCoords;
     WorldPos = vec3(model * vec4(aPos, 1.0));
-    Normal = mat3(model) * aNormal;   
-    FragPosLightSpace = lightSpaceMatrix * vec4(WorldPos, 1.0);
-
+    mat3 normalMat = mat3(transpose(inverse(model)));
+    Normal = normalMat * aNormal;
+    ViewNormal = mat3(view) * Normal;
     gl_Position = projection * view * vec4(WorldPos, 1.0);
 }

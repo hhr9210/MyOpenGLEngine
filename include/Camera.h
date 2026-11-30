@@ -5,11 +5,15 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <algorithm>
+#include <cmath>
+
 enum Camera_Movement { FORWARD, BACKWARD, LEFT, RIGHT };
 
 class Camera {
 public:
     glm::vec3 Position;
+    glm::vec3 Target{0.0f}; // orbit pivot
     glm::vec3 Front;
     glm::vec3 Up;
     glm::vec3 Right;
@@ -26,16 +30,53 @@ public:
         updateCameraVectors();
     }
 
-    glm::mat4 GetViewMatrix() {
+    glm::mat4 GetViewMatrix() const {
         return glm::lookAt(Position, Position + Front, Up);
     }
 
     void ProcessKeyboard(Camera_Movement direction, float deltaTime) {
         float velocity = MovementSpeed * deltaTime;
-        if (direction == FORWARD)  Position += Front * velocity;
-        if (direction == BACKWARD) Position -= Front * velocity;
-        if (direction == LEFT)     Position -= Right * velocity;
-        if (direction == RIGHT)    Position += Right * velocity;
+        glm::vec3 delta(0.0f);
+        if (direction == FORWARD)  delta = Front * velocity;
+        if (direction == BACKWARD) delta = -Front * velocity;
+        if (direction == LEFT)     delta = -Right * velocity;
+        if (direction == RIGHT)    delta = Right * velocity;
+        // Fly mode moves the orbit pivot with the camera so orbiting stays sane.
+        Position += delta;
+        Target += delta;
+    }
+
+    // ---- Editor camera controls (orbit around Target) ----
+
+    void Orbit(float dxPixels, float dyPixels) {
+        constexpr float kOrbitSpeed = 0.3f; // degrees per pixel
+        float distance = glm::max(glm::length(Position - Target), 0.05f);
+        Yaw   += dxPixels * kOrbitSpeed;
+        Pitch += dyPixels * kOrbitSpeed;
+        Pitch = std::clamp(Pitch, -89.0f, 89.0f);
+        updateCameraVectors();
+        Position = Target - Front * distance;
+    }
+
+    void Pan(float dxPixels, float dyPixels) {
+        float distance = glm::max(glm::length(Position - Target), 0.05f);
+        float scale = distance * 0.0015f;
+        glm::vec3 delta = Right * (-dxPixels * scale) + Up * (dyPixels * scale);
+        Target += delta;
+        Position += delta;
+    }
+
+    void Dolly(float yoffset) {
+        float distance = glm::max(glm::length(Position - Target), 0.05f);
+        distance *= std::pow(0.9f, yoffset);
+        distance = std::clamp(distance, 0.1f, 500.0f);
+        Position = Target - Front * distance;
+    }
+
+    void Focus(const glm::vec3& center, float radius) {
+        Target = center;
+        float distance = glm::max(radius * 3.0f, 1.0f);
+        Position = Target - Front * distance;
     }
 
     void ProcessMouseMovement(float xoffset, float yoffset, GLboolean constrainPitch = true) {

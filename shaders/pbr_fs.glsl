@@ -1,9 +1,11 @@
 #version 330 core
 layout (location = 0) out vec4 FragColor;
 layout (location = 1) out vec4 BrightColor;
+layout (location = 2) out vec4 gNormal;
 in vec2 TexCoords;
 in vec3 WorldPos;
 in vec3 Normal;
+in vec3 ViewNormal;
 
 // material parameters
 uniform vec3 albedo;
@@ -27,54 +29,17 @@ uniform bool useHeightMap;
 
 uniform float heightScale;
 uniform float normalStrength; // Control normal map intensity
+uniform float opacity;
 
-// lights
-uniform vec3 lightPositions[4];
-uniform vec3 lightColors[4];
-uniform sampler2D shadowMap;
-uniform vec3 dirLightDirection;
-uniform vec3 dirLightColor;
-uniform float ambientIntensity;
-uniform float bloomThreshold;
+uniform sampler2DArray shadowMap;
 uniform samplerCube skybox;
+uniform samplerCube irradianceMap;
+uniform samplerCube prefilterMap;
+uniform sampler2D brdfLUT;
 
-uniform vec3 camPos;
-
-in vec4 FragPosLightSpace;
+#include "shadow_common.glsl"
 
 const float PI = 3.14159265359;
-// ----------------------------------------------------------------------------
-float ShadowCalculation(vec4 fragPosLightSpace, vec3 normal, vec3 lightDir)
-{
-    // perform perspective divide
-    vec3 projCoords = fragPosLightSpace.xyz / fragPosLightSpace.w;
-    // transform to [0,1] range
-    projCoords = projCoords * 0.5 + 0.5;
-    // get closest depth value from light's perspective (using [0,1] range fragPosLight as coords)
-    float closestDepth = texture(shadowMap, projCoords.xy).r; 
-    // get depth of current fragment from light's perspective
-    float currentDepth = projCoords.z;
-    // check whether current frag pos is in shadow
-    float bias = max(0.05 * (1.0 - dot(normal, lightDir)), 0.005);
-    // PCF
-    float shadow = 0.0;
-    vec2 texelSize = 1.0 / textureSize(shadowMap, 0);
-    for(int x = -1; x <= 1; ++x)
-    {
-        for(int y = -1; y <= 1; ++y)
-        {
-            float pcfDepth = texture(shadowMap, projCoords.xy + vec2(x, y) * texelSize).r; 
-            shadow += currentDepth - bias > pcfDepth  ? 1.0 : 0.0;        
-        }    
-    }
-    shadow /= 9.0;
-    
-    // keep the shadow at 0.0 when outside the far_plane region of the light's frustum.
-    if(projCoords.z > 1.0)
-        shadow = 0.0;
-        
-    return shadow;
-}
 // ----------------------------------------------------------------------------
 float DistributionGGX(vec3 N, vec3 H, float roughness)
 {
@@ -113,9 +78,12 @@ float GeometrySmith(vec3 N, vec3 V, vec3 L, float roughness)
 // ----------------------------------------------------------------------------
 vec3 fresnelSchlick(float cosTheta, vec3 F0)
 {
-    // Seemingly the user wants a more obvious rim light.
-    // Standard PBR uses power of 5.0. Lowering to 3.0 makes the transition wider and rim more visible.
-    return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 3.0);
+    return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+}
+
+vec3 fresnelSchlickRoughness(float cosTheta, vec3 F0, float roughness)
+{
+    return F0 + (max(vec3(1.0 - roughness), F0) - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
 }
 
 vec3 getNormalFromMap(vec2 texCoords)
@@ -207,7 +175,7 @@ vec2 ParallaxMapping(vec2 texCoords, vec3 viewDir)
 // ----------------------------------------------------------------------------
 void main()
 {		
-    vec3 V = normalize(camPos - WorldPos);
+    vec3 V = normalize(camPos.xyz - WorldPos);
     vec2 mainTexCoords = TexCoords;
 
     if (useHeightMap) {
@@ -217,7 +185,12 @@ void main()
     }
 
     vec3 albedoVal = albedo;
-    if (useAlbedoMap) albedoVal = pow(texture(albedoMap, mainTexCoords).rgb, vec3(2.2));
+    float alpha = opacity;
+    if (useAlbedoMap) {
+        vec4 albedoSample = texture(albedoMap, mainTexCoords);
+        albedoVal = pow(albedoSample.rgb, vec3(2.2));
+        alpha *= albedoSample.a;
+    }
     
     float metallicVal = metallic;
     if (useMetallicMap) metallicVal = texture(metallicMap, mainTexCoords).r;
@@ -238,111 +211,96 @@ void main()
 
     // reflectance equation
     vec3 Lo = vec3(0.0);
-    
-    // 0. Directional Light (Sun) with Shadows
-    {
-        vec3 L = normalize(-dirLightDirection);
+
+    // Directional light (shadowed)
+    if (dirDirection.w > 0.5) {
+        vec3 L = normalize(-dirDirection.xyz);
         vec3 H = normalize(V + L);
-        vec3 radiance = dirLightColor; 
-        
-        // Cook-Torrance BRDF
-        float NDF = DistributionGGX(N, H, roughnessVal);   
-        float G   = GeometrySmith(N, V, L, roughnessVal);      
+        vec3 radiance = dirColor.xyz;
+
+        float NDF = DistributionGGX(N, H, roughnessVal);
+        float G   = GeometrySmith(N, V, L, roughnessVal);
         vec3 F    = fresnelSchlick(max(dot(H, V), 0.0), F0);
-           
-        vec3 numerator    = NDF * G * F; 
-        float denominator = 4.0 * max(dot(N, V), 0.0) * max(dot(N, L), 0.0) + 0.0001; 
+
+        vec3 numerator    = NDF * G * F;
+        float denominator = 4.0 * max(dot(N, V), 0.0) * max(dot(N, L), 0.0) + 0.0001;
         vec3 specular = numerator / denominator;
-        
+
         vec3 kS = F;
-        vec3 kD = vec3(1.0) - kS;
-        kD *= 1.0 - metallicVal;	  
-
-        float NdotL = max(dot(N, L), 0.0);        
-
-        float shadow = ShadowCalculation(FragPosLightSpace, N, L);       
+        vec3 kD = (vec3(1.0) - kS) * (1.0 - metallicVal);
+        float NdotL = max(dot(N, L), 0.0);
+        float shadow = ShadowCalculation(WorldPos, N, L, shadowMap);
         Lo += (1.0 - shadow) * (kD * albedoVal / PI + specular) * radiance * NdotL;
     }
 
-    // 1. Point Lights (No Shadows)
-    for(int i = 0; i < 4; ++i) 
-    {
-        // calculate per-light radiance
-        vec3 L = normalize(lightPositions[i] - WorldPos);
+    // Point + Spot lights (no shadows)
+    for (int i = 0; i < localCount; ++i) {
+        vec3 Lvec = lightPositionRange[i].xyz - WorldPos;
+        float distance = length(Lvec);
+        float lightRange = lightPositionRange[i].w;
+        if (distance > lightRange && lightRange > 0.0)
+            continue;
+
+        vec3 L = Lvec / max(distance, 0.0001);
+        float attenuation = 1.0 / max(distance * distance, 0.0001);
+        float window = 1.0 - pow(clamp(distance / max(lightRange, 0.001), 0.0, 1.0), 4.0);
+        window = window * window;
+        attenuation *= window;
+
+        if (int(lightColorType[i].w + 0.5) == 1) {
+            float theta = dot(L, normalize(-lightDirectionPad[i].xyz));
+            float epsilon = lightSpotData[i].x - lightSpotData[i].y;
+            float intensitySpot = clamp((theta - lightSpotData[i].y) / max(epsilon, 0.0001), 0.0, 1.0);
+            attenuation *= intensitySpot;
+        }
+
+        vec3 radiance = lightColorType[i].xyz * attenuation;
+        if (length(radiance) < 0.00001)
+            continue;
+
         vec3 H = normalize(V + L);
-        float distance = length(lightPositions[i] - WorldPos);
-        float attenuation = 1.0 / (distance * distance);
-        vec3 radiance = lightColors[i] * attenuation;
-
-        // Cook-Torrance BRDF
-        float NDF = DistributionGGX(N, H, roughnessVal);   
-        float G   = GeometrySmith(N, V, L, roughnessVal);      
+        float NDF = DistributionGGX(N, H, roughnessVal);
+        float G   = GeometrySmith(N, V, L, roughnessVal);
         vec3 F    = fresnelSchlick(max(dot(H, V), 0.0), F0);
-           
-        vec3 numerator    = NDF * G * F; 
-        float denominator = 4.0 * max(dot(N, V), 0.0) * max(dot(N, L), 0.0) + 0.0001; // + 0.0001 to prevent divide by zero
+
+        vec3 numerator    = NDF * G * F;
+        float denominator = 4.0 * max(dot(N, V), 0.0) * max(dot(N, L), 0.0) + 0.0001;
         vec3 specular = numerator / denominator;
-        
-        // kS is equal to Fresnel
+
         vec3 kS = F;
-        // for energy conservation, the diffuse and specular light can't
-        // be above 1.0 (unless the surface emits light); to preserve this
-        // relationship the diffuse component (kD) should equal 1.0 - kS.
-        vec3 kD = vec3(1.0) - kS;
-        // multiply kD by the inverse metalness such that only non-metals 
-        // have diffuse lighting, or a linear blend if partly metal (pure metals
-        // have no diffuse light).
-        kD *= 1.0 - metallicVal;	  
+        vec3 kD = (vec3(1.0) - kS) * (1.0 - metallicVal);
+        float NdotL = max(dot(N, L), 0.0);
+        Lo += (kD * albedoVal / PI + specular) * radiance * NdotL;
+    }
 
-        // scale light by NdotL
-        float NdotL = max(dot(N, L), 0.0);        
-
-        // add to outgoing radiance Lo
-        Lo += (kD * albedoVal / PI + specular) * radiance * NdotL;  // note that we already multiplied the BRDF by the Fresnel (kS) so we won't multiply by kS again
-    }   
     
-    // ambient lighting (note that the next IBL tutorial will replace 
-    // this ambient lighting with environment lighting).
-    // vec3 ambient = vec3(0.03) * albedoVal * aoVal;
-
-    // Ambient IBL
-    vec3 F = fresnelSchlick(max(dot(N, V), 0.0), F0);
+    // Split-sum IBL (irradiance + prefiltered specular + BRDF LUT)
+    vec3 F = fresnelSchlickRoughness(max(dot(N, V), 0.0), F0, roughnessVal);
     vec3 kS = F;
     vec3 kD = 1.0 - kS;
     kD *= 1.0 - metallicVal;
-    
-    // Diffuse IBL
-    // Use a very high mip level to simulate irradiance (diffuse)
-    // Assuming skybox has mipmaps generated
-    vec3 irradiance = textureLod(skybox, N, 8.0).rgb; 
+
+    vec3 irradiance = texture(irradianceMap, N).rgb;
     vec3 diffuse = irradiance * albedoVal;
-    
-    // Specular IBL
+
     vec3 R = reflect(-V, N);
-    const float MAX_REFLECTION_LOD = 8.0; // Depends on how many mips were generated (usually log2(size))
-    // Approximate roughness by selecting mip level
-    vec3 prefilteredColor = textureLod(skybox, R, roughnessVal * MAX_REFLECTION_LOD).rgb;
-    // We don't have BRDF LUT, so we approximate the split sum:
-    // specular = prefilteredColor * (F * scale + bias)
-    // Simplified: specular = prefilteredColor * kS
-    vec3 specularIBL = prefilteredColor * kS; // kS is Fresnel
+    const float MAX_REFLECTION_LOD = 4.0;
+    vec3 prefilteredColor = textureLod(prefilterMap, R, roughnessVal * MAX_REFLECTION_LOD).rgb;
+    vec2 brdf = texture(brdfLUT, vec2(max(dot(N, V), 0.0), roughnessVal)).rg;
+    vec3 specularIBL = prefilteredColor * (F * brdf.x + brdf.y);
 
     vec3 ambient = (kD * diffuse + specularIBL) * aoVal * ambientIntensity;
     
     vec3 color = ambient + Lo;
+    if (showCascades != 0)
+        color = mix(color, CascadeDebugColor(WorldPos), 0.35);
 
-    // HDR tonemapping (handled in screen shader now, but kept here if direct output)
-    // color = color / (color + vec3(1.0));
-    // gamma correct
-    // color = pow(color, vec3(1.0/2.2)); 
+    FragColor = vec4(color, alpha);
+    gNormal = vec4(normalize(ViewNormal), roughnessVal); // a = roughness for SSR
 
-    // Output with high brightness allowed for bloom
-    FragColor = vec4(color, 1.0);
-
-    // check whether result is higher than some threshold, if so, output as threshold color
     float brightness = dot(color, vec3(0.2126, 0.7152, 0.0722));
     if(brightness > bloomThreshold)
-        BrightColor = vec4(color, 1.0);
+        BrightColor = vec4(color * alpha, 1.0);
     else
         BrightColor = vec4(0.0, 0.0, 0.0, 1.0);
 }
